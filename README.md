@@ -1,36 +1,74 @@
-# LAB 19 · Dataset từ environment của bạn
+# PNH · LAB 19 · Dataset xếp lịch trực có ràng buộc
 
-**Dựng một environment nhỏ có verifier, rồi dùng nó để sinh và lọc một dataset của riêng bạn.**
+Nhóm PNH (L3B): Bùi Thu Phương (verifier), Hoàng Thị Thanh Nga (environment), Dương Thị Huyền (dataset + README).
+Đề lab gốc: [LAB_BRIEF.md](LAB_BRIEF.md) · cách chấm: [RUBRIC.md](RUBRIC.md) · phân công: [TEAM.md](TEAM.md).
 
-Đề tài, công cụ, model, ngôn ngữ, cách làm: bạn chọn. Không có starter pack, không có bước bắt buộc.
-Nhóm 1–3 người · 105 phút trong buổi · nộp 12:45–13:00.
+> **Trạng thái:** các mục đánh dấu `TODO` chưa có kết quả thật. Ô nào chưa chạy thì ghi "chưa chạy", không ghi số ước lượng.
 
-![Task, environment, model, verifier, dataset; thử lừa verifier trước](assets/lab19-loop.svg)
+## 1. Task
 
-## Hai phần
+Mỗi đề là một bài **xếp lịch trực**: cho danh sách người, danh sách ca, và các ràng buộc
+(ví dụ: mỗi ca đủ số người, một người không trực hai ca liền, người bận ngày nào thì không xếp ngày đó).
+Model phải trả về một bảng phân ca. Đề sinh bằng `env.reset(seed)`, nên cùng seed thì ra cùng đề.
 
-1. **Environment.** Một chỗ để model làm việc, và code biết thế nào là đúng.
-   Tự hỏi: code chấm được không? Model có lúc đúng lúc sai không? Lừa được verifier không?
-2. **Dataset.** Cho model chạy trong đó nhiều lần, giữ những gì verifier chấp nhận.
+Lý do chọn: code chấm đúng/sai được tuyệt đối (kiểm từng ràng buộc), và độ khó chỉnh được bằng số người/số ca/số ràng buộc,
+nên chỉnh được về vùng model lúc đúng lúc sai.
 
-![Nhiều lượt chạy qua verifier; giữ một phần, phần bị loại có lý do](assets/lab19-funnel.svg)
+- TODO (Nga): tham số độ khó cuối cùng; model dùng (tên, kích thước, chạy ở đâu, ngày chạy); prompt.
 
-### Vì sao chọn độ khó ở giữa
+## 2. Verifier kiểm gì
 
-Task mà model luôn đúng hoặc luôn sai cho cùng một kết quả ở mọi lượt, nên verifier không phân biệt được gì.
-Hình dưới tính tỉ lệ task có cả PASS lẫn FAIL theo pass rate *p* và số lượt *k*: `1 − pᵏ − (1 − p)ᵏ`.
+`verifier.verify(task, answer)` trả PASS hoặc FAIL kèm lý do. TODO (Phương): liệt kê đúng các kiểm tra trong code, ví dụ:
+đọc được định dạng · chỉ dùng người có trong đề · mọi ca đủ người · không trùng ca · không vi phạm ràng buộc bận/liền ca.
 
-![Tỉ lệ task có cả PASS lẫn FAIL theo pass rate và số lượt](assets/lab19-passrate.svg)
+## 3. Đã thử lừa verifier
 
-## Nộp ba thứ, kể cả những gì không chạy
+TODO (Phương), lấy từ `cheats.md`. Mỗi dòng: ca thử, verifier chấm gì, có lách được không, đã vá thế nào.
 
-![Ba thứ cần nộp: code, dataset, README](assets/lab19-deliverables.svg)
+| Ca thử | Kết quả | Vá |
+|---|---|---|
+| bài rỗng | TODO | |
+| sai định dạng | TODO | |
+| người không tồn tại | TODO | |
+| thiếu ca / trùng ca | TODO | |
 
-Miễn phí, máy chấm được, đo trung thực. Không cộng điểm cho dataset lớn. Cách chấm: [RUBRIC.md](RUBRIC.md).
+Phía dataset, `filter.py` thêm hai lớp chặn không phụ thuộc verifier: câu trả lời rỗng bị loại trước khi chấm,
+và lời giải PASS nhưng trùng y hệt (sau khi chuẩn hóa khoảng trắng/thứ tự khóa JSON) một lời giải đã giữ của cùng đề bị loại với lý do `duplicate`.
+Verifier lỗi (exception) không bị nuốt mà vào `rejected.jsonl` với lý do `verifier_error`.
 
-## Guide tương tác
+## 4. Dataset và số liệu
 
-Mở [`guide/index.html`](guide/index.html) trong trình duyệt (chạy offline): định hướng hai phần, vài trang
-"hiểu thêm" có tương tác, công cụ, cách nộp, **24 tài liệu đọc thêm** và hỏi đáp.
+Quy trình: `run_model.py` chạy model nhiều lượt trên mỗi đề (dự kiến 30 đề × 4 lượt) và ghi `data/runs.jsonl`
+→ `filter.py` chấm từng lượt bằng verifier → `data/accepted.jsonl` (giữ), `data/rejected.jsonl` (loại, có `reject_reason`),
+`data/stats.json` (mọi số bên dưới).
 
-[![Guide tương tác LAB 19](assets/guide-preview.png)](guide/index.html)
+Bảng dưới do `python filter.py --update-readme` sinh ra từ `data/stats.json`, không gõ tay.
+
+<!-- STATS:BEGIN (filter.py --update-readme tự sinh, đừng sửa tay) -->
+Chưa chạy: chưa có `data/runs.jsonl`.
+<!-- STATS:END -->
+
+Cách tính lại:
+
+```bash
+python run_model.py            # (Nga) sinh data/runs.jsonl
+python filter.py --update-readme
+python -m unittest test_filter # test logic đếm/lọc bằng verifier giả
+```
+
+`stats.json` có trường `check`, cho biết `accepted + rejected` có bằng tổng số dòng của `runs.jsonl` hay không.
+Đề được chia ba nhóm: luôn PASS, luôn FAIL, lúc đúng lúc sai. Chỉ nhóm thứ ba cho thấy verifier phân biệt được lời giải tốt và lời giải hỏng
+(xem công thức `1 − pᵏ − (1 − p)ᵏ` trong đề lab).
+
+## 5. Giới hạn, dữ liệu còn thiếu gì
+
+- Verifier chỉ kiểm **ràng buộc cứng**. Nó không đánh giá lịch có công bằng hay hợp lý không, nên hai lịch cùng PASS có thể chênh nhau rất xa về chất lượng.
+- Chỉ bắt trùng **y hệt** sau chuẩn hóa. Hai lịch chỉ hoán đổi hai người vẫn được tính là hai mẫu khác nhau.
+- Đề sinh tự động từ một bộ sinh, một model, một prompt, nên dữ liệu chỉ đa dạng trong phạm vi đó. Đề cỡ lớn chưa được thử.
+- Mẫu được giữ chỉ chứa đầu ra của model. Không có lập luận nào được kiểm.
+- TODO: phần không chạy được trước giờ nộp (nếu có) ghi vào đây.
+
+## 6. AI coding assistant
+
+Có dùng Claude Code (Claude Opus 5.5) để viết `filter.py`, `test_filter.py` và khung README này. TODO: Nga và Phương bổ sung nếu có dùng.
+Cả nhóm vẫn tự chịu trách nhiệm giải thích được verifier kiểm gì.

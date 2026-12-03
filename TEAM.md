@@ -150,8 +150,18 @@ Chưa có. Phương điền file, mã commit, lệnh chạy và kết quả th�
 
 ### Đóng góp cụ thể
 
-Chưa làm. Huyền tự viết sau khi xong.
+Đã làm (trước khi có code của Nga và Phương):
+
+- `filter.py`: đọc `data/runs.jsonl`, chấm từng lượt bằng `verifier.verify`, tách `data/accepted.jsonl` / `data/rejected.jsonl` (mỗi lượt loại có `reject_category` + `reject_reason`), ghi `data/stats.json`. Loại thêm: câu trả lời rỗng, lời giải PASS nhưng trùng y hệt trong cùng đề (`duplicate`), verifier bị exception (`verifier_error`), dòng JSON hỏng (`broken_run_line`). Đếm đề luôn PASS / luôn FAIL / lúc đúng lúc sai. `--update-readme` ghi bảng số liệu vào README, nên số trong README đến từ code chứ không gõ tay.
+- `test_filter.py`: 4 test cho phần đếm/lọc, dùng verifier giả.
+- `README.md`: khung báo cáo một trang (task, verifier, thử lừa, số liệu, giới hạn, AI assistant). Đề lab gốc chuyển sang `LAB_BRIEF.md`.
+- `data/README.md`: định dạng các file dữ liệu, để `run_model.py` và `verifier.py` khớp với `filter.py`.
+
+Chưa làm: chạy trên dữ liệu thật (đang chờ `run_model.py` và `verifier.py`), điền số liệu, chọn mẫu bị loại cho README.
 
 ### Bằng chứng
 
-Chưa có. Huyền điền file, mã commit, lệnh chạy và kết quả thật.
+- File: `filter.py`, `test_filter.py`, `README.md`, `data/README.md` (xem `git log -- filter.py`).
+- Lệnh: `python -m unittest test_filter -v` → `Ran 4 tests ... OK`.
+- Chạy thử end-to-end bằng verifier giả và 4 dòng runs giả (không commit): ra 2 giữ / 2 loại, `check` = True. Lần chạy thử này đã bắt được lỗi dòng hỏng không có `task_id`, và lỗi đó đã được sửa.
+- Số liệu thật: chưa có.
