@@ -9,7 +9,7 @@ Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm �
 - Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): PNH
 - Lớp: `L3B`
 - Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được):
-- Task nhóm chọn: Xếp lịch trực có ràng buộc (dự kiến, chờ cả nhóm chốt)
+- Task nhóm chọn: Xếp lịch trực có ràng buộc
 
 ## Thành viên
 
@@ -27,9 +27,42 @@ Vai do nhóm tự chia theo hai phần của lab:
 |   2 | Hoàng Thị Thanh Nga | 2A202604079 | Environment |
 |   3 | Dương Thị Huyền     | 2A202604077 | Dataset và README |
 
+### Đề bài: xếp lịch trực
+
+Cho 5 người (tên giả) và 8 ca: sáng, chiều từ thứ 2 đến thứ 5. Model trả về JSON `{ca: người}`. PASS khi đủ bốn điều kiện:
+
+1. JSON đọc được, có đúng 8 ca của đề, không thiếu và không thừa.
+2. Mỗi ca có đúng một người, thuộc danh sách của đề.
+3. Không xếp người vào ca họ bận.
+4. Mỗi người trực tối đa `max_shifts` ca (mặc định 2).
+
+### Định dạng dùng chung
+
+Ví dụ rút gọn còn 2 ca; đề thật có 8 ca.
+
+```text
+task:   {"id": 1, "people": ["An","Binh"], "shifts": ["T2-sang","T2-chieu"], "busy": {"An": ["T2-sang"]}, "max_shifts": 2}
+action: {"T2-sang": "Binh", "T2-chieu": "An"}
+result: {"status": "PASS" hoặc "FAIL", "reason": "lý do"}
+lượt:   {"task": task, "attempt": 1, "raw_output": "chữ model trả về", "error": null, "model": "...", "time": "..."}
+```
+
+- `raw_output` được đưa nguyên vào `verify(task, raw_output)`; verifier tự đọc JSON.
+- Lượt lỗi mạng hoặc quá giới hạn: `raw_output` là `null`, `error` ghi lỗi. Đếm riêng, không tính là FAIL.
+- Gọi model qua API, không cần GPU. Dự kiến Groq gói miễn phí; chỉ dùng OpenAI nếu giảng viên đồng ý. Key để trong `.env`, không đưa lên Git.
+
 ### Thứ tự làm
 
-Nga và Phương làm song song từ phút 10. Huyền làm từ phút 50, sau khi Nga và Phương giao code chạy được. Cả ba chốt đề tài, model và định dạng dữ liệu trong 10 phút đầu.
+| Phút | Nga | Phương | Huyền |
+| ---- | --- | ------ | ----- |
+| 0–10 | Chốt định dạng | Chốt định dạng | Chốt định dạng |
+| 10–40 | Viết environment | Viết verifier, thử lừa | Chờ |
+| 40–50 | Ghép code, chạy thử 10 đề | Ghép code, sửa lỗi | Chờ |
+| 50–80 | Sửa lỗi, viết mục cá nhân | Soát bài chấm sai, viết mục cá nhân | Chạy model, lọc dataset |
+| 80–95 | Chạy lại code từ đầu | Kiểm lại số liệu | Viết README, mục cá nhân |
+| 95–105 | Kiểm tra, nộp | Kiểm tra, nộp | Kiểm tra, nộp |
+
+Mốc bàn giao: phút 50, Nga và Phương giao code chạy được cho Huyền.
 
 ## Cá nhân
 
@@ -39,12 +72,22 @@ Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi ti�
 
 ### Phần việc phụ trách
 
-Phần 1: environment. File dự kiến: `env.py`, `solver.py`, `run_model.py`.
+**Vai:** Environment (làm song song với Phương, từ phút 10).
 
-- Viết `reset(seed)` và `step(action)`.
-- Viết lời giải mẫu để kiểm tra đề giải được.
-- Viết code gọi model và lưu từng lượt; chạy thử 10 đề, chỉnh độ khó.
-- Chạy lại toàn bộ code từ đầu trước khi nộp.
+**File:** `env.py`, `solver.py`, `run_model.py`, `.env.example`, `.gitignore`.
+
+**Việc cần làm:**
+
+1. `env.py`: `reset(seed)` tạo đề; cùng seed phải ra cùng đề. Mỗi đề phải có lời giải.
+2. `env.py`: `step(action)` nhận bài của model, lưu vào state và trả kết quả từ verifier. Khi Phương chưa xong, dùng verifier tạm.
+3. `solver.py`: tìm một lời giải mẫu để chứng minh đề giải được.
+4. `run_model.py`: viết prompt, gọi API, lưu ngay từng lượt vào `data/raw.jsonl`; thử lại khi quá giới hạn.
+5. Thêm `.env` vào `.gitignore`; `.env.example` chỉ có tên biến.
+6. Chạy thử 10 đề × 4 lượt, lưu riêng ở `data/pilot.jsonl`. Nhắm PASS 30–70%. Cao quá: thêm luật, báo Phương. Thấp quá: giảm ca.
+
+**Xong khi:** cùng seed ra cùng đề; solver giải được cả 10 đề; Huyền chạy được `run_model.py` bằng một lệnh.
+
+**Giao cho Huyền:** code, lệnh chạy, model và cấu hình, kết quả chạy thử.
 
 ### Đóng góp cụ thể
 
@@ -58,11 +101,23 @@ Chưa có. Nga điền file, mã commit, lệnh chạy và kết quả thật.
 
 ### Phần việc phụ trách
 
-Phần 1: verifier. File dự kiến: `verifier.py`, `test_verifier.py`, `cheats.md`.
+**Vai:** Verifier và thử lừa (làm song song với Nga, từ phút 10).
 
-- Viết `verify(task, answer)` trả PASS/FAIL kèm lý do.
-- Thử lừa verifier: bài rỗng, sai định dạng, người không tồn tại, thiếu ca, trùng ca; ghi kết quả và cách vá.
-- Kiểm tra bài bị chấm sai và kiểm lại số liệu trước khi nộp.
+**File:** `verifier.py`, `test_verifier.py`, `cheats.md`.
+
+**Việc cần làm:**
+
+1. `verifier.py`: `verify(task, raw_output)` kiểm bốn điều kiện của đề, trả PASS/FAIL kèm lý do cụ thể. Không được dừng vì lỗi dù đầu vào thế nào.
+2. Tự viết 2 đề mẫu để làm ngay, không chờ Nga.
+3. `test_verifier.py`: ít nhất 2 bài đúng (hai lời giải khác nhau) và một bài sai cho mỗi luật.
+4. Thử lừa: bài rỗng; không phải JSON; thiếu ca; thừa ca; người không tồn tại; trùng khóa ca trong JSON; một ca xếp hai người; sai kiểu dữ liệu; chỉ viết "PASS".
+5. `cheats.md`: mỗi cách lừa ghi đầu vào, kết quả verifier, có lách được không, cách vá.
+6. Đọc tay vài bài PASS và FAIL từ lượt chạy thử, sửa nếu chấm sai.
+7. Cuối buổi: tính lại số sinh, giữ, loại để so với README.
+
+**Xong khi:** test chạy qua hết; `cheats.md` có kết quả thật; mỗi FAIL có lý do.
+
+**Giao cho Huyền:** `verifier.py`, lệnh chạy test, `cheats.md`.
 
 ### Đóng góp cụ thể
 
@@ -76,12 +131,22 @@ Chưa có. Phương điền file, mã commit, lệnh chạy và kết quả th�
 
 ### Phần việc phụ trách
 
-Phần 2: dataset và README, làm sau Nga và Phương. File dự kiến: `filter.py`, `data/`, `README.md`.
+**Vai:** Dataset và README (làm sau Nga và Phương, từ phút 50).
 
-- Chạy model nhiều lượt, dự kiến 30 đề × 4 lượt.
-- Chấm và tách thành `accepted.jsonl` và `rejected.jsonl` kèm lý do loại.
-- Đếm số sinh, giữ, loại bằng code.
-- Viết README một trang: task, verifier, số liệu, thử lừa, giới hạn, AI coding assistant đã dùng.
+**File:** `filter.py`, `data/raw.jsonl`, `data/accepted.jsonl`, `data/rejected.jsonl`, `README.md`.
+
+**Việc cần làm:**
+
+1. Nhận code, chạy test của Phương và thử 1 đề trước.
+2. Chạy lượt chính: dự kiến 30 đề × 4 lượt = 120 lượt. Dùng một model, không trộn lượt chạy thử.
+3. `filter.py`: đọc `raw.jsonl`, gọi verifier, tách bài PASS vào `accepted.jsonl`, bài FAIL kèm lý do vào `rejected.jsonl`.
+4. `filter.py` in: số lượt, số lỗi API, PASS, FAIL, số bài trùng, số giữ, số loại theo từng lý do. Bài PASS trùng trong cùng đề chỉ giữ một; bài trùng ghi vào `rejected.jsonl` với lý do "trùng".
+5. Kiểm: số lượt = giữ + loại + lỗi API.
+6. Đổi tên README đề bài thành `LAB.md`, rồi viết `README.md` một trang: task, cách chạy, verifier, số liệu, vài bài bị loại, thử lừa, giới hạn, model và ngày chạy, AI coding assistant đã dùng.
+
+**Xong khi:** chạy lại `filter.py` ra đúng số trong README; có đủ file giữ và loại.
+
+**Nhận từ:** Nga (code chạy model), Phương (verifier và `cheats.md`).
 
 ### Đóng góp cụ thể
 
