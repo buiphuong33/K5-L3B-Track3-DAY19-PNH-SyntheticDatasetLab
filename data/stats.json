@@ -1,0 +1,32 @@
+{
+  "runs_file_lines_ok": 120,
+  "runs_file_lines_broken": 0,
+  "tasks": 30,
+  "attempts_per_task": {
+    "3": 1,
+    "4": 29
+  },
+  "api_errors": 1,
+  "graded_by_verifier": 119,
+  "verifier_pass": 97,
+  "verifier_fail": 22,
+  "pass_rate": 0.8151,
+  "duplicates": 6,
+  "accepted": 91,
+  "rejected": 28,
+  "rejected_by_category": {
+    "busy_assignment": 16,
+    "duplicate": 6,
+    "empty_output": 3,
+    "invalid_json": 1,
+    "missing_shifts": 1,
+    "max_shifts_exceeded": 1
+  },
+  "tasks_always_pass": 16,
+  "tasks_always_fail": 0,
+  "tasks_mixed": 14,
+  "models": {
+    "openai/gpt-oss-20b": 120
+  },
+  "check": "lượt (120) = giữ (91) + loại (28) + lỗi API (1): True"
+}

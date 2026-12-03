@@ -58,6 +58,17 @@ class TestFilter(unittest.TestCase):
         self.assertEqual(F.normalize_verdict("FAIL: thiếu ca"), (False, "thiếu ca"))
         self.assertEqual(F.normalize_verdict((True, None)), (True, ""))
 
+    def test_categorize_real_verifier_reasons(self):
+        # lý do lấy đúng từ verifier.py của Phương
+        cases = {"bài rỗng": "empty_output", "không đọc được JSON": "invalid_json",
+                 "khóa bị lặp trong JSON: T2-sang": "duplicate_keys", "thiếu ca T4-chieu": "missing_shifts",
+                 "ca không có trong đề: T9-sang": "extra_shifts",
+                 "ca T3-sang không phải một tên người": "invalid_assignment_type",
+                 "người không có trong đề: Lan": "unknown_person", "An bận ca T2-sang": "busy_assignment",
+                 "An trực 3 ca, tối đa 2": "max_shifts_exceeded"}
+        for reason, code in cases.items():
+            self.assertEqual(F.categorize(reason), code, reason)
+
     def test_broken_lines_counted(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "raw.jsonl"

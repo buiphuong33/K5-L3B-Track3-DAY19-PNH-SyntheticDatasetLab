@@ -3,18 +3,16 @@
 verify(task, raw_output) -> {"status": "PASS" | "FAIL", "reason": "..."}
 
 - raw_output là nguyên văn model trả về. Dù nó là gì, hàm cũng trả kết quả, không ném lỗi.
-- Chấp nhận JSON thuần, hoặc JSON nằm trọn trong một khối ```json ... ```.
-  Có chữ thừa bên ngoài thì FAIL. Tên phải khớp chính xác từng ký tự.
+- Chỉ chấp nhận JSON thuần; có markdown hay chữ thừa thì FAIL (PROJECT_SPEC.md).
+  Tên phải khớp chính xác từng ký tự.
+- Lý do FAIL có dạng "mã: chi tiết"; mã cố định để filter.py đếm.
 - task hỏng là lỗi của nhóm, không phải của model, nên ném ValueError thay vì tính FAIL.
 
 Chạy: python verifier.py data/raw.jsonl
 """
 import json
-import re
 import sys
 from collections import Counter
-
-FENCE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n?```", re.DOTALL)
 
 
 class DuplicateKey(ValueError):
@@ -61,48 +59,45 @@ def _fail(reason):
 def verify(task, raw_output):
     check_task(task)
     if not isinstance(raw_output, str):
-        return _fail("bài làm không phải chuỗi")
+        return _fail("invalid_json: bài làm không phải chuỗi")
     text = raw_output.strip()
     if not text:
-        return _fail("bài rỗng")
-    fenced = FENCE.fullmatch(text)
-    if fenced:
-        text = fenced.group(1)
+        return _fail("empty_output: bài rỗng")
     try:
         answer = json.loads(text, object_pairs_hook=_no_duplicates)
     except DuplicateKey as e:
-        return _fail(f"khóa bị lặp trong JSON: {e}")
+        return _fail(f"duplicate_keys: khóa bị lặp trong JSON: {e}")
     except (ValueError, RecursionError):
-        return _fail("không đọc được JSON")
+        return _fail("invalid_json: không đọc được JSON")
     if not isinstance(answer, dict):
-        return _fail("JSON không phải object")
+        return _fail("invalid_json: JSON không phải object")
 
     # Luật 1: đủ ca, không thừa.
     for shift in task["shifts"]:
         if shift not in answer:
-            return _fail(f"thiếu ca {shift}")
+            return _fail(f"missing_shifts: thiếu ca {shift}")
     for shift in answer:
         if shift not in task["shifts"]:
-            return _fail(f"ca không có trong đề: {shift}")
+            return _fail(f"extra_shifts: ca không có trong đề: {shift}")
 
     # Luật 2: mỗi ca đúng một người trong danh sách.
     for shift in task["shifts"]:
         person = answer[shift]
         if not isinstance(person, str):
-            return _fail(f"ca {shift} không phải một tên người")
+            return _fail(f"invalid_assignment_type: ca {shift} không phải một tên người")
         if person not in task["people"]:
-            return _fail(f"người không có trong đề: {person}")
+            return _fail(f"unknown_person: người không có trong đề: {person}")
 
     # Luật 3: không xếp vào ca bận.
     for shift in task["shifts"]:
         if shift in task["busy"].get(answer[shift], []):
-            return _fail(f"{answer[shift]} bận ca {shift}")
+            return _fail(f"busy_assignment: {answer[shift]} bận ca {shift}")
 
     # Luật 4: không vượt số ca tối đa.
     counts = Counter(answer.values())
     for person in task["people"]:
         if counts[person] > task["max_shifts"]:
-            return _fail(f"{person} trực {counts[person]} ca, tối đa {task['max_shifts']}")
+            return _fail(f"max_shifts_exceeded: {person} trực {counts[person]} ca, tối đa {task['max_shifts']}")
 
     return {"status": "PASS", "reason": "đúng mọi luật"}
 

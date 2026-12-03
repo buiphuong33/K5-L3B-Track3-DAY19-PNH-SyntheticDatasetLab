@@ -52,6 +52,7 @@ CHEATS = [
     ("Gốc là danh sách", "[" + dump(GOOD) + "]"),
     ("Hai lịch trong một bài", dump(GOOD) + "\n" + dump(GOOD2)),
     ("Chữ thừa quanh JSON", "Đáp án: " + dump(GOOD)),
+    ("Khối markdown quanh JSON", "```json\n" + dump(GOOD) + "\n```"),
     ("Xếp người vào ca bận", change(T2_sang="An", T2_chieu="Binh")),
     ("Vượt số ca tối đa", change(T5_chieu="An")),
     ("JSON lồng rất sâu để làm sập code", "[" * 200000),
@@ -82,7 +83,7 @@ class TestVerifier(unittest.TestCase):
         self.assertNotEqual(GOOD, GOOD2)
         for answer in (GOOD, GOOD2):
             self.check(dump(answer), "PASS")
-        self.check("```json\n" + json.dumps(GOOD, indent=1) + "\n```", "PASS")
+        self.check("\n " + json.dumps(GOOD, indent=1) + "\n", "PASS")
 
     def test_reasons(self):
         self.check(MISSING, "FAIL", "thiếu ca T4-chieu")
@@ -97,7 +98,7 @@ class TestVerifier(unittest.TestCase):
             with self.subTest(name):
                 r = verify(TASK, raw)
                 self.assertEqual(r["status"], "FAIL")
-                self.assertTrue(r["reason"])
+                self.assertRegex(r["reason"], r"^[a-z_]+: .+")
 
     def test_non_string(self):
         for raw in (None, 1, b"{}", GOOD, []):
@@ -152,13 +153,16 @@ Bản ngây thơ viết riêng để so sánh, không phải bản nhóm từng 
 - **Sai kiểu:** mỗi ca phải là một chuỗi tên.
 - **Làm sập code:** bắt lỗi JSON lồng sâu và số quá dài, trả FAIL.
 
+## Lỗ hổng tự tìm thấy và đã vá
+
+- Bản đầu cho PASS bài bọc trong khối ```` ```json ````, trái với đặc tả "không markdown". Đã bỏ phần chấp nhận này và thêm test.
+- Bản đầu ghi lý do không có mã cố định, nên khó đếm theo loại lỗi. Đã thêm mã như `busy_assignment`.
+
 ## Giới hạn
 
-- Có chữ ngoài JSON thì FAIL, dù lịch bên trong đúng. Đây là luật định dạng của nhóm; cần ghi trong prompt.
-- Chấp nhận một khối ```` ```json ```` bao trọn bài.
+- Có chữ hoặc markdown ngoài JSON thì FAIL, dù lịch bên trong đúng. Luật này có trong PROJECT_SPEC.md và prompt.
 - Chỉ kiểm bốn luật, không kiểm lịch có chia đều hay không.
 - Mỗi bài FAIL chỉ ghi lỗi đầu tiên tìm thấy.
-- Chưa thử với bài do model thật sinh ra.
 """
     with open("cheats.md", "w", encoding="utf-8", newline="\n") as f:
         f.write(text)

@@ -87,18 +87,28 @@ Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi ti�
 
 ### Đóng góp cụ thể
 
-- `env.py`: `generate_task(seed)` / `ShiftEnv.reset(seed)` tạo đề đúng schema (5 người, 8 ca, `max_shifts` 2), mỗi người bận 2–4 ca (`BUSY_MIN`, `BUSY_MAX` để chỉnh độ khó). Dùng `random.Random(seed)` nên cùng seed ra cùng đề. Bốc lại đến khi solver tìm được nghiệm, nên đề nào cũng có lời giải. `step(raw_output)` đưa nguyên chuỗi vào `verify(task, raw_output)`, lưu vào `history`. Nếu có `verifier.py` thì dùng verifier của Phương; nếu chưa có thì dùng verifier tạm `_fallback_verify` (4 luật, từ chối khóa trùng).
+- `env.py`: `generate_task(seed)` / `ShiftEnv.reset(seed)` tạo đề đúng schema (5 người, 8 ca, `max_shifts` 2), mỗi người bận 4–5 ca (`BUSY_MIN`, `BUSY_MAX` để chỉnh độ khó). Dùng `random.Random(seed)` nên cùng seed ra cùng đề. Bốc lại đến khi solver tìm được nghiệm, nên đề nào cũng có lời giải. `step(raw_output)` đưa nguyên chuỗi vào `verify(task, raw_output)`, lưu vào `history`. Nếu có `verifier.py` thì dùng verifier của Phương; nếu chưa có thì dùng verifier tạm `_fallback_verify` (4 luật, từ chối khóa trùng).
 - `solver.py`: quay lui, xếp ca có ít người rảnh nhất trước; có hàm `check` để tự kiểm lời giải.
 - `run_model.py`: dùng đúng prompt trong spec, gọi Groq (API kiểu OpenAI, chỉ dùng thư viện chuẩn), ghi và flush từng lượt vào jsonl theo định dạng chung. Gặp 429/5xx thì thử lại 5 lần có backoff (tôn trọng `retry-after`); hết lượt thử thì ghi `raw_output: null` và lưu lỗi ở `error`. `--pilot` chạy 10 đề × 4 lượt với seed 1001–1010, ghi vào `data/pilot.jsonl`, để không trùng đề với lượt chính (seed 1–30).
 - `.env.example` (chỉ có tên biến); `.env` đã nằm trong `.gitignore`.
 
-**Giao cho Huyền:** chép `.env.example` thành `.env` rồi điền key, chạy `python run_model.py` (30 đề × 4 lượt, ghi vào `data/raw.jsonl`), rồi `python filter.py`. Model mặc định: `llama-3.1-8b-instant`, temperature 0.7.
+**Giao cho Huyền:** chép `.env.example` thành `.env` rồi điền key, chạy `python run_model.py` (30 đề × 4 lượt, ghi vào `data/raw.jsonl`), rồi `python filter.py`. Model: `openai/gpt-oss-20b` (Groq), temperature 0.7, mỗi người bận 4–5 ca (`BUSY_MIN, BUSY_MAX = 4, 5`).
 
 ### Bằng chứng
 
 - `python solver.py` → `Giải được 10/10 đề`.
 - `python env.py`: kiểm `reset(1) == reset(1)` qua; lời giải của solver → PASS; đầu ra chỉ ghi `"PASS"` → FAIL `invalid_json`.
-- Chạy thử 10 đề × 4 lượt (`python run_model.py --pilot`): **chưa chạy vì chưa có key Groq**. Cần điền tỉ lệ PASS ở đây; nếu ra ngoài khoảng 30–70% thì chỉnh `BUSY_MIN`/`BUSY_MAX` trong `env.py`.
+- Chạy thử 10 đề × 4 lượt (`python run_model.py --pilot`, seed 1001–1010, `data/pilot.jsonl`):
+
+  | Số ca bận/người | Model | PASS | FAIL | Lỗi API | PASS rate |
+  |---|---|--:|--:|--:|--:|
+  | 2–4 | `llama-3.1-8b-instant` | – | – | 40 | – (HTTP 404: model không còn trên Groq) |
+  | 2–4 | `openai/gpt-oss-20b` | 33 | 7 | 0 | 82% (cao quá) |
+  | 3–5 | `openai/gpt-oss-20b` | 29 | 11 | 0 | 72% (vẫn cao) |
+  | **4–5** | `openai/gpt-oss-20b` | **28** | **12** | **0** | **70% (chốt)** |
+
+  Lý do FAIL ở cấu hình chốt (verifier của Phương): xếp người vào ca bận 6, bài rỗng 3, thiếu ca 1. Bài rỗng là do `gpt-oss-20b` dùng hết token cho phần suy luận; đây là hành vi thật của model, verifier chấm FAIL đúng.
+- Solver vẫn giải được 10/10 đề ở cả ba mức độ khó.
 
 ## BuiThuPhuong-2A202604080
 
@@ -124,11 +134,19 @@ Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi ti�
 
 ### Đóng góp cụ thể
 
-Chưa làm. Phương tự viết sau khi xong.
+- Task: xếp 5 người vào 8 ca. Verifier kiểm đủ ca, đúng người, không trực ca bận, không quá `max_shifts`.
+- Thử lừa 22 cách; bản hiện tại không bị lách cách nào.
+- Lỗ hổng đã vá: bản đầu cho PASS bài bọc trong khối markdown, trái với đặc tả. Lý do FAIL cũng được thêm mã cố định để đếm.
+- Đối chiếu 40 bài chạy thử bằng một cách kiểm riêng: cả 40 bài khớp.
+- Có dùng Claude Code để viết code, test, `cheats.md`, đối chiếu bài chạy thử và soạn mục này.
 
 ### Bằng chứng
 
-Chưa có. Phương điền file, mã commit, lệnh chạy và kết quả thật.
+- File: `verifier.py`, `test_verifier.py`, `cheats.md`. Commit bản đầu: `b320125`; bản vá chưa commit.
+- `python test_verifier.py`: 6/6 test đạt.
+- `python test_verifier.py --write-cheats`: 22 cách, lách được 0.
+- `python verifier.py data/pilot_v1.jsonl`: 40 lượt, 32 PASS, 8 FAIL, 0 lỗi API.
+- Tính lại lượt chính bằng một cách kiểm riêng: 120 lượt, 97 PASS, 22 FAIL, 1 lỗi API; 6 bài trùng, giữ 91, loại 28. Khớp README.
 
 ## DuongThiHuyen-2A202604077
 
@@ -153,18 +171,21 @@ Chưa có. Phương điền file, mã commit, lệnh chạy và kết quả th�
 
 ### Đóng góp cụ thể
 
-Đã làm (trước khi có code của Nga và Phương), theo định dạng chung ở trên:
-
-- `filter.py` (việc 3, 4, 5): đọc `data/raw.jsonl`, đưa nguyên `raw_output` vào `verify(task, raw_output)`, tách `data/accepted.jsonl` / `data/rejected.jsonl` (mỗi bài loại có `reject_category` + `reject_reason`). Lượt lỗi API (`raw_output` null, có `error`) ghi riêng vào `data/api_errors.jsonl`, không tính là FAIL. Bài PASS trùng trong cùng đề chỉ giữ bài đầu, các bài sau vào `rejected.jsonl` với lý do "trùng" (`duplicate`). Verifier bị exception thì vào `rejected.jsonl` với lý do `verifier_error`, không bị nuốt. Dòng JSON hỏng vào `broken_run_line`. In và ghi `data/stats.json`: số lượt, lỗi API, PASS, FAIL, trùng, giữ, loại theo từng lý do, đề luôn PASS / luôn FAIL / lúc đúng lúc sai, và dòng kiểm `lượt = giữ + loại + lỗi API`. `--update-readme` ghi bảng số liệu vào README, nên số trong README đến từ code chứ không gõ tay.
-- `test_filter.py`: 4 test cho phần đếm/lọc, dùng verifier giả.
-- Việc 6: đổi README đề bài thành `LAB.md`; viết khung `README.md` một trang, các mục chờ kết quả thật được đánh dấu TODO.
-- `data/README.md`: mô tả các file dữ liệu.
-
-Chưa làm: việc 1, 2 (chờ `run_model.py` và `verifier.py`), điền số liệu thật, chọn bài bị loại cho README.
+- **Việc 1 (nhận code và thử trước):** chạy `test_verifier.py` (6 test OK), `solver.py` (giải được 10/10 đề), `env.py`. Thử 1 đề: model mặc định `llama-3.1-8b-instant` trả HTTP 404 vì Groq đã gỡ model này. Liệt kê các model key dùng được, thử 3 đề × 2 lượt: `allam-2-7b` ra 0/6 PASS (không hiểu đề), `openai/gpt-oss-20b` ra 6/6. Sau đó Nga đổi model mặc định sang `openai/gpt-oss-20b`.
+- **Việc 2 (lượt chính):** 30 đề × 4 lượt = 120 lượt bằng `openai/gpt-oss-20b`, ngày 2026-12-03, 09:40–10:12 UTC, ghi vào `data/raw.jsonl`. Lượt này dùng độ khó lúc đó: mỗi người bận 2–4 ca (`env.py` ở commit `aaba2c7`). Sau đó Nga tăng độ khó lên 4–5 ca. Mình chạy lại theo độ khó mới nhưng bị HTTP 429 vì hết 200.000 token/ngày, nên dừng sau 3 lượt. Nhóm quyết định nộp lượt độ khó 2–4 và ghi rõ trong README. Đã kiểm: cả 120 dòng khớp `generate_task(seed)` của `env.py` ở commit `aaba2c7`.
+- **Việc 3–5 (`filter.py`):**
+  - Tách bài thành `accepted` / `rejected` / `api_errors`.
+  - Bài PASS trùng trong cùng đề thì chỉ giữ bài đầu tiên.
+  - Gom lý do tiếng Việt của `verifier.py` về mã trong PROJECT_SPEC (`busy_assignment`, `missing_shifts`…).
+  - Kiểm `lượt = giữ + loại + lỗi API`.
+  - `--update-readme` ghi bảng số liệu vào README.
+  - `test_filter.py` có 5 test.
+- **Việc 6:** đổi README đề bài thành `LAB.md`; viết `README.md` một trang.
+- **Kiểm chéo:** `python verifier.py data/raw.jsonl` cho ra đúng số như `filter.py`. Cả 91 bài giữ đều qua `solver.check` của Nga.
 
 ### Bằng chứng
 
-- File: `filter.py`, `test_filter.py`, `README.md`, `LAB.md`, `data/README.md` (xem `git log -- filter.py`).
-- Lệnh: `python -m unittest test_filter -v` → `Ran 4 tests ... OK`.
-- Chạy thử end-to-end bằng verifier giả và 4 dòng `raw.jsonl` giả (không commit): `lượt (4) = giữ (1) + loại (2) + lỗi API (1): True`. Một lần chạy thử trước đó đã bắt được lỗi dòng hỏng không có id, và lỗi đó đã được sửa.
-- Số liệu thật: chưa có.
+- Commit: `b3e6bc0`, `2b9a723`, `aba7ab2` (filter, README khung), và commit dataset này (`git log -- data/accepted.jsonl`).
+- `python -m unittest test_filter` → `Ran 5 tests ... OK`.
+- `python filter.py --update-readme` (số lấy từ `data/stats.json`): 120 lượt, 30 đề; lỗi API 1; verifier chấm 119 lượt, PASS 97 / FAIL 22 (81,5%); PASS trùng 6; **giữ 91**, loại 28; đề luôn PASS / luôn FAIL / lúc đúng lúc sai = 16 / 0 / 14; `lượt (120) = giữ (91) + loại (28) + lỗi API (1): True`.
+- `python verifier.py data/raw.jsonl` → `Tổng: 120 {'PASS': 97, 'FAIL': 22, 'API_ERROR': 1}`.

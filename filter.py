@@ -100,11 +100,30 @@ def normalize_verdict(res: Any) -> tuple[bool, str]:
     raise TypeError(f"không hiểu kết quả verifier: {res!r}")
 
 
+# Lý do tiếng Việt của verifier.py (Phương) -> mã ổn định trong PROJECT_SPEC.md mục 4. Thứ tự quan trọng.
+REASON_PATTERNS = [
+    (r"^bài rỗng", "empty_output"),
+    (r"^bài làm không phải chuỗi", "invalid_json"),
+    (r"^khóa bị lặp", "duplicate_keys"),
+    (r"^không đọc được JSON", "invalid_json"),
+    (r"^JSON không phải object", "invalid_json"),
+    (r"^thiếu ca", "missing_shifts"),
+    (r"^ca không có trong đề", "extra_shifts"),
+    (r"^ca .+ không phải một tên người", "invalid_assignment_type"),
+    (r"^người không có trong đề", "unknown_person"),
+    (r"^\S+ bận ca ", "busy_assignment"),
+    (r"^\S+ trực \d+ ca, tối đa", "max_shifts_exceeded"),
+]
+
+
 def categorize(reason: str) -> str:
-    """Gom lý do tự do thành nhóm để đếm. Lấy phần trước dấu ':' đầu tiên nếu verifier ghi dạng 'mã: chi tiết'."""
+    """Gom lý do tự do thành nhóm để đếm: theo REASON_PATTERNS, hoặc phần trước ':' nếu verifier ghi 'mã: chi tiết'."""
     r = (reason or "").strip()
     if not r:
         return "no_reason"
+    for pat, code in REASON_PATTERNS:
+        if re.match(pat, r):
+            return code
     m = re.match(r"^([A-Za-z_][\w\-]{1,40})\s*:", r)
     if m:
         return m.group(1).lower()
