@@ -153,18 +153,21 @@ Chưa có. Phương điền file, mã commit, lệnh chạy và kết quả th�
 
 ### Đóng góp cụ thể
 
-Đã làm (trước khi có code của Nga và Phương), theo định dạng chung ở trên:
-
-- `filter.py` (việc 3, 4, 5): đọc `data/raw.jsonl`, đưa nguyên `raw_output` vào `verify(task, raw_output)`, tách `data/accepted.jsonl` / `data/rejected.jsonl` (mỗi bài loại có `reject_category` + `reject_reason`). Lượt lỗi API (`raw_output` null, có `error`) ghi riêng vào `data/api_errors.jsonl`, không tính là FAIL. Bài PASS trùng trong cùng đề chỉ giữ bài đầu, các bài sau vào `rejected.jsonl` với lý do "trùng" (`duplicate`). Verifier bị exception thì vào `rejected.jsonl` với lý do `verifier_error`, không bị nuốt. Dòng JSON hỏng vào `broken_run_line`. In và ghi `data/stats.json`: số lượt, lỗi API, PASS, FAIL, trùng, giữ, loại theo từng lý do, đề luôn PASS / luôn FAIL / lúc đúng lúc sai, và dòng kiểm `lượt = giữ + loại + lỗi API`. `--update-readme` ghi bảng số liệu vào README, nên số trong README đến từ code chứ không gõ tay.
-- `test_filter.py`: 4 test cho phần đếm/lọc, dùng verifier giả.
-- Việc 6: đổi README đề bài thành `LAB.md`; viết khung `README.md` một trang, các mục chờ kết quả thật được đánh dấu TODO.
-- `data/README.md`: mô tả các file dữ liệu.
-
-Chưa làm: việc 1, 2 (chờ `run_model.py` và `verifier.py`), điền số liệu thật, chọn bài bị loại cho README.
+- **Việc 1 (nhận code và thử trước):** chạy `test_verifier.py` (6 test OK), `solver.py` (giải được 10/10 đề), `env.py`. Thử 1 đề: model mặc định `llama-3.1-8b-instant` trả HTTP 404 vì Groq đã gỡ model này. Liệt kê các model key dùng được, thử 3 đề × 2 lượt: `allam-2-7b` ra 0/6 PASS (không hiểu đề), `openai/gpt-oss-20b` ra 6/6. Sau đó Nga đổi model mặc định sang `openai/gpt-oss-20b`.
+- **Việc 2 (lượt chính):** 30 đề × 4 lượt = 120 lượt bằng `openai/gpt-oss-20b`, ngày 2026-12-03, 09:40–10:12 UTC, ghi vào `data/raw.jsonl`. Lượt này dùng độ khó lúc đó: mỗi người bận 2–4 ca (`env.py` ở commit `aaba2c7`). Sau đó Nga tăng độ khó lên 4–5 ca. Mình chạy lại theo độ khó mới nhưng bị HTTP 429 vì hết 200.000 token/ngày, nên dừng sau 3 lượt. Nhóm quyết định nộp lượt độ khó 2–4 và ghi rõ trong README. Đã kiểm: cả 120 dòng khớp `generate_task(seed)` của `env.py` ở commit `aaba2c7`.
+- **Việc 3–5 (`filter.py`):**
+  - Tách bài thành `accepted` / `rejected` / `api_errors`.
+  - Bài PASS trùng trong cùng đề thì chỉ giữ bài đầu tiên.
+  - Gom lý do tiếng Việt của `verifier.py` về mã trong PROJECT_SPEC (`busy_assignment`, `missing_shifts`…).
+  - Kiểm `lượt = giữ + loại + lỗi API`.
+  - `--update-readme` ghi bảng số liệu vào README.
+  - `test_filter.py` có 5 test.
+- **Việc 6:** đổi README đề bài thành `LAB.md`; viết `README.md` một trang.
+- **Kiểm chéo:** `python verifier.py data/raw.jsonl` cho ra đúng số như `filter.py`. Cả 91 bài giữ đều qua `solver.check` của Nga.
 
 ### Bằng chứng
 
-- File: `filter.py`, `test_filter.py`, `README.md`, `LAB.md`, `data/README.md` (xem `git log -- filter.py`).
-- Lệnh: `python -m unittest test_filter -v` → `Ran 4 tests ... OK`.
-- Chạy thử end-to-end bằng verifier giả và 4 dòng `raw.jsonl` giả (không commit): `lượt (4) = giữ (1) + loại (2) + lỗi API (1): True`. Một lần chạy thử trước đó đã bắt được lỗi dòng hỏng không có id, và lỗi đó đã được sửa.
-- Số liệu thật: chưa có.
+- Commit: `b3e6bc0`, `2b9a723`, `aba7ab2` (filter, README khung), và commit dataset này (`git log -- data/accepted.jsonl`).
+- `python -m unittest test_filter` → `Ran 5 tests ... OK`.
+- `python filter.py --update-readme` (số lấy từ `data/stats.json`): 120 lượt, 30 đề; lỗi API 1; verifier chấm 119 lượt, PASS 97 / FAIL 22 (81,5%); PASS trùng 6; **giữ 91**, loại 28; đề luôn PASS / luôn FAIL / lúc đúng lúc sai = 16 / 0 / 14; `lượt (120) = giữ (91) + loại (28) + lỗi API (1): True`.
+- `python verifier.py data/raw.jsonl` → `Tổng: 120 {'PASS': 97, 'FAIL': 22, 'API_ERROR': 1}`.
