@@ -104,9 +104,9 @@ Vài mẫu bị loại (lấy 3 nhóm lý do khác nhau, mẫu đầu tiên củ
 
 - `4` lượt 4 · **duplicate**: trùng: PASS nhưng giống y hệt một lời giải đã giữ của cùng đề  
   answer: `{"T2-sang":"Binh","T2-chieu":"Chi","T3-sang":"Dung","T3-chieu":"Ha","T4-sang":"An","T4-chieu":"Binh","T5-sang":"An","T5-chieu":"Chi"}`
-- `7` lượt 1 · **busy_assignment**: busy_assignment: Ha bận ca T5-chieu  
+- `7` lượt 1 · **busy_assignment**: Ha bận ca T5-chieu  
   answer: `{"T2-sang":"An","T2-chieu":"An","T3-sang":"Binh","T3-chieu":"Binh","T4-sang":"Dung","T4-chieu":"Dung","T5-sang":"Chi","T5-chieu":"Ha"}`
-- `8` lượt 1 · **invalid_json**: invalid_json: không đọc được JSON  
+- `8` lượt 1 · **invalid_json**: không đọc được JSON  
   answer: `{"T2-sang":"An","T2-chieu":"Binh","T3-sang":"An","T3-chieu":"Chi","T4-sang":"Binh","T4-chieu":"Dung","T`
 
 Kiểm tra: lượt (120) = giữ (91) + loại (28) + lỗi API (1): True. Tính lại: `python filter.py` rồi xem `data/stats.json`.
@@ -141,7 +141,7 @@ Model chạy với temperature 0.7, nên khi sinh lại, câu trả lời sẽ k
 - **Verifier chỉ kiểm bốn luật cứng:** hai lịch cùng PASS có thể chênh nhau nhiều về độ công bằng.
 - **Bắt trùng chỉ bắt bài y hệt:** hai lịch chỉ hoán đổi hai người vẫn được tính là hai mẫu. Dataset 91 mẫu này đến từ 30 đề, nên các mẫu không độc lập với nhau.
 - **Mỗi bài FAIL chỉ ghi lỗi đầu tiên** verifier tìm thấy, nên số đếm theo lý do không phải số vi phạm thật.
-- **Đầu ra rỗng chưa được điều tra:** `openai/gpt-oss-20b` là model có suy luận. Chưa rõ vì sao 3 lượt trả về rỗng: có thể do suy luận chiếm hết độ dài, nhưng chưa kiểm.
+- **Đầu ra rỗng chưa được kiểm nguyên nhân:** `openai/gpt-oss-20b` là model có suy luận. Nga cho rằng 3 lượt rỗng là do phần suy luận dùng hết token, nhưng `run_model.py` không lưu `finish_reason` nên chưa xác nhận được.
 - **Không lưu lập luận của model,** chỉ lưu đáp án cuối cùng.
 
 ## 6. AI coding assistant

@@ -8,7 +8,7 @@ Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm �
 
 - Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): PNH
 - Lớp: `L3B`
-- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được):
+- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được): https://github.com/buiphuong33/K5-L3B-Track3-DAY19-PNH-SyntheticDatasetLab
 - Task nhóm chọn: Phân công tình nguyện viên trực quầy tư vấn tuyển sinh
 - Đặc tả task thống nhất: [PROJECT_SPEC.md](PROJECT_SPEC.md). Cả environment, verifier, prompt và dataset phải theo cùng đặc tả này.
 

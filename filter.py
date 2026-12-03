@@ -261,7 +261,8 @@ def stats_markdown(s: dict, rejected: list[dict], n_examples: int = 3) -> str:
         shown.add(c)
         ans = str(answer_of(r))
         ans = (ans[:160] + "…") if len(ans) > 160 else ans
-        lines.append(f"- `{r['task_id']}` lượt {r.get('attempt', '?')} · **{c}**: {r['reject_reason']}  \n"
+        why = re.sub(rf"^{re.escape(c)}\s*:\s*", "", r["reject_reason"])  # bỏ mã lặp ở đầu lý do
+        lines.append(f"- `{r['task_id']}` lượt {r.get('attempt', '?')} · **{c}**: {why}  \n"
                      f"  answer: `{ans.replace('`', chr(39))}`")
         if len(shown) >= n_examples:
             break
