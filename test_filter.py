@@ -10,46 +10,57 @@ from pathlib import Path
 import filter as F
 
 
-def fake_verify(task, answer):
-    # verifier giả: đúng khi answer == task["solution"]
-    if answer == "boom":
+def fake_verify(task, raw_output):
+    # verifier giả, cùng định dạng trả về với verifier.py: đúng khi raw_output == task["solution"]
+    if raw_output == "boom":
         raise RuntimeError("crash giả")
-    if answer.strip() == task["solution"]:
-        return True, ""
-    return False, "wrong_assignment: ca 2 thiếu người"
+    if raw_output.strip() == task["solution"]:
+        return {"status": "PASS", "reason": ""}
+    return {"status": "FAIL", "reason": "busy: An bận T2-sang"}
+
+
+def run(tid, attempt, out, error=None):
+    return {"task": {"id": tid, "solution": "X" if tid == 1 else "Q"}, "attempt": attempt,
+            "raw_output": out, "error": error, "model": "fake"}
 
 
 RUNS = [
-    {"task_id": "a", "attempt": 1, "task": {"solution": "X"}, "answer": "X"},
-    {"task_id": "a", "attempt": 2, "task": {"solution": "X"}, "answer": "  X "},  # trùng sau chuẩn hóa
-    {"task_id": "a", "attempt": 3, "task": {"solution": "X"}, "answer": "Y"},
-    {"task_id": "b", "attempt": 1, "task": {"solution": "Z"}, "answer": ""},
-    {"task_id": "b", "attempt": 2, "task": {"solution": "Z"}, "answer": "boom"},
-    {"task_id": "c", "attempt": 1, "task": {"solution": "Q"}, "answer": "Q"},
+    run(1, 1, "X"),
+    run(1, 2, "  X "),          # PASS nhưng trùng sau chuẩn hóa
+    run(1, 3, "Y"),             # FAIL
+    run(2, 1, None, "429 rate limit"),  # lỗi API: không chấm
+    run(2, 2, "boom"),          # verifier crash
+    run(2, 3, ""),              # rỗng: vẫn đưa verifier, verifier chấm FAIL
+    run(3, 1, "Q"),
 ]
 
 
 class TestFilter(unittest.TestCase):
     def test_process_and_stats(self):
-        acc, rej = F.process(RUNS, fake_verify)
-        self.assertEqual([(r["task_id"], r["attempt"]) for r in acc], [("a", 1), ("c", 1)])
-        cats = sorted(r["reject_category"] for r in rej)
-        self.assertEqual(cats, ["duplicate", "empty_answer", "verifier_error", "wrong_assignment"])
-        s = F.compute_stats(RUNS, [], acc, rej)
-        self.assertEqual(s["runs_file_lines_ok"], 6)
-        self.assertEqual(s["verifier_pass"], 3)  # a1, a2(trùng), c1
-        self.assertEqual(s["accepted"] + s["rejected"], 6)
+        acc, rej, err = F.process(RUNS, fake_verify)
+        self.assertEqual([(r["task_id"], r["attempt"]) for r in acc], [("1", 1), ("3", 1)])
+        self.assertEqual(sorted(r["reject_category"] for r in rej), ["busy", "busy", "duplicate", "verifier_error"])
+        self.assertEqual(len(err), 1)
+        s = F.compute_stats(RUNS, [], acc, rej, err)
+        self.assertEqual(s["runs_file_lines_ok"], 7)
+        self.assertEqual(s["api_errors"], 1)
+        self.assertEqual(s["graded_by_verifier"], 5)  # 7 - lỗi API - verifier crash
+        self.assertEqual((s["verifier_pass"], s["verifier_fail"]), (3, 2))
+        self.assertEqual(s["duplicates"], 1)
+        self.assertEqual(s["accepted"] + s["rejected"] + s["api_errors"], 7)
+        self.assertTrue(s["check"].endswith("True"))
+        # đề 1: PASS,PASS,FAIL -> mixed; đề 2: chỉ có 1 lượt chấm được (FAIL) -> always_fail; đề 3 -> always_pass
         self.assertEqual((s["tasks_always_pass"], s["tasks_always_fail"], s["tasks_mixed"]), (1, 1, 1))
 
     def test_verdict_formats(self):
-        self.assertEqual(F.normalize_verdict("PASS"), (True, ""))
+        self.assertEqual(F.normalize_verdict({"status": "PASS", "reason": None}), (True, ""))
+        self.assertEqual(F.normalize_verdict({"status": "FAIL", "reason": "thiếu ca"}), (False, "thiếu ca"))
         self.assertEqual(F.normalize_verdict("FAIL: thiếu ca"), (False, "thiếu ca"))
-        self.assertEqual(F.normalize_verdict({"pass": False, "reason": "r"}), (False, "r"))
         self.assertEqual(F.normalize_verdict((True, None)), (True, ""))
 
     def test_broken_lines_counted(self):
         with tempfile.TemporaryDirectory() as d:
-            p = Path(d) / "runs.jsonl"
+            p = Path(d) / "raw.jsonl"
             p.write_text(json.dumps(RUNS[0]) + "\n{not json\n\n[1]\n", encoding="utf-8")
             runs, broken = F.load_runs(p)
             self.assertEqual((len(runs), len(broken)), (1, 2))

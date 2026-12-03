@@ -150,18 +150,18 @@ Chưa có. Phương điền file, mã commit, lệnh chạy và kết quả th�
 
 ### Đóng góp cụ thể
 
-Đã làm (trước khi có code của Nga và Phương):
+Đã làm (trước khi có code của Nga và Phương), theo định dạng chung ở trên:
 
-- `filter.py`: đọc `data/runs.jsonl`, chấm từng lượt bằng `verifier.verify`, tách `data/accepted.jsonl` / `data/rejected.jsonl` (mỗi lượt loại có `reject_category` + `reject_reason`), ghi `data/stats.json`. Loại thêm: câu trả lời rỗng, lời giải PASS nhưng trùng y hệt trong cùng đề (`duplicate`), verifier bị exception (`verifier_error`), dòng JSON hỏng (`broken_run_line`). Đếm đề luôn PASS / luôn FAIL / lúc đúng lúc sai. `--update-readme` ghi bảng số liệu vào README, nên số trong README đến từ code chứ không gõ tay.
+- `filter.py` (việc 3, 4, 5): đọc `data/raw.jsonl`, đưa nguyên `raw_output` vào `verify(task, raw_output)`, tách `data/accepted.jsonl` / `data/rejected.jsonl` (mỗi bài loại có `reject_category` + `reject_reason`). Lượt lỗi API (`raw_output` null, có `error`) ghi riêng vào `data/api_errors.jsonl`, không tính là FAIL. Bài PASS trùng trong cùng đề chỉ giữ bài đầu, các bài sau vào `rejected.jsonl` với lý do "trùng" (`duplicate`). Verifier bị exception thì vào `rejected.jsonl` với lý do `verifier_error`, không bị nuốt. Dòng JSON hỏng vào `broken_run_line`. In và ghi `data/stats.json`: số lượt, lỗi API, PASS, FAIL, trùng, giữ, loại theo từng lý do, đề luôn PASS / luôn FAIL / lúc đúng lúc sai, và dòng kiểm `lượt = giữ + loại + lỗi API`. `--update-readme` ghi bảng số liệu vào README, nên số trong README đến từ code chứ không gõ tay.
 - `test_filter.py`: 4 test cho phần đếm/lọc, dùng verifier giả.
-- `README.md`: khung báo cáo một trang (task, verifier, thử lừa, số liệu, giới hạn, AI assistant). Đề lab gốc chuyển sang `LAB_BRIEF.md`.
-- `data/README.md`: định dạng các file dữ liệu, để `run_model.py` và `verifier.py` khớp với `filter.py`.
+- Việc 6: đổi README đề bài thành `LAB.md`; viết khung `README.md` một trang, các mục chờ kết quả thật được đánh dấu TODO.
+- `data/README.md`: mô tả các file dữ liệu.
 
-Chưa làm: chạy trên dữ liệu thật (đang chờ `run_model.py` và `verifier.py`), điền số liệu, chọn mẫu bị loại cho README.
+Chưa làm: việc 1, 2 (chờ `run_model.py` và `verifier.py`), điền số liệu thật, chọn bài bị loại cho README.
 
 ### Bằng chứng
 
-- File: `filter.py`, `test_filter.py`, `README.md`, `data/README.md` (xem `git log -- filter.py`).
+- File: `filter.py`, `test_filter.py`, `README.md`, `LAB.md`, `data/README.md` (xem `git log -- filter.py`).
 - Lệnh: `python -m unittest test_filter -v` → `Ran 4 tests ... OK`.
-- Chạy thử end-to-end bằng verifier giả và 4 dòng runs giả (không commit): ra 2 giữ / 2 loại, `check` = True. Lần chạy thử này đã bắt được lỗi dòng hỏng không có `task_id`, và lỗi đó đã được sửa.
+- Chạy thử end-to-end bằng verifier giả và 4 dòng `raw.jsonl` giả (không commit): `lượt (4) = giữ (1) + loại (2) + lỗi API (1): True`. Một lần chạy thử trước đó đã bắt được lỗi dòng hỏng không có id, và lỗi đó đã được sửa.
 - Số liệu thật: chưa có.

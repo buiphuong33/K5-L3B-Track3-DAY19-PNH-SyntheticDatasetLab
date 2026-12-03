@@ -2,15 +2,18 @@
 
 | File | Ai ghi | Nội dung |
 |---|---|---|
-| `runs.jsonl` | `run_model.py` (Nga) | mỗi dòng một lượt model trả lời: `task_id`, `attempt`, `task`, `answer`, `model` |
-| `accepted.jsonl` | `filter.py` | lượt verifier PASS, không trùng; thêm `verifier`, `verifier_reason` |
-| `rejected.jsonl` | `filter.py` | lượt bị loại; thêm `reject_category`, `reject_reason` |
+| `pilot.jsonl` | `run_model.py` (Nga) | chạy thử 10 đề × 4 lượt để chỉnh độ khó; **không** đưa vào dataset |
+| `raw.jsonl` | `run_model.py` (Nga) | lượt chính, mỗi dòng một lượt (định dạng ở dưới) |
+| `accepted.jsonl` | `filter.py` | lượt verifier PASS, mỗi đề không giữ bài trùng; thêm `task_id`, `verifier`, `verifier_reason` |
+| `rejected.jsonl` | `filter.py` | lượt FAIL hoặc trùng; thêm `task_id`, `reject_category`, `reject_reason` |
+| `api_errors.jsonl` | `filter.py` | lượt lỗi mạng hoặc quá giới hạn (`raw_output` null): không chấm, không tính FAIL |
 | `stats.json` | `filter.py` | mọi con số dùng trong README |
 
-Ví dụ một dòng `runs.jsonl` (minh họa định dạng, không phải dữ liệu thật):
+Định dạng một dòng `raw.jsonl` (theo TEAM.md; ví dụ rút gọn còn 2 ca, không phải dữ liệu thật):
 
 ```json
-{"task_id": "s007", "attempt": 2, "task": {"people": ["An", "Binh"], "shifts": ["T2-sang"], "rules": {}}, "answer": "{\"T2-sang\": [\"An\"]}", "model": "qwen2.5:1.5b"}
+{"task": {"id": 1, "people": ["An","Binh"], "shifts": ["T2-sang","T2-chieu"], "busy": {"An": ["T2-sang"]}, "max_shifts": 2}, "attempt": 1, "raw_output": "{\"T2-sang\": \"Binh\", \"T2-chieu\": \"An\"}", "error": null, "model": "...", "time": "..."}
 ```
 
-`filter.py` cũng nhận `seed` thay cho `task_id`, và `output` / `response` thay cho `answer`.
+Các giá trị `reject_category` có thể gặp: nhóm lý do do verifier trả về (phần trước dấu `:` đầu tiên nếu verifier ghi dạng `mã: chi tiết`),
+`duplicate` (trùng), `verifier_error`, `missing_output`, `broken_run_line`.
