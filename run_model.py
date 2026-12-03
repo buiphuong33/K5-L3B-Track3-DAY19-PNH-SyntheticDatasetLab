@@ -2,7 +2,7 @@
 
     python run_model.py --pilot                 # 10 đề × 4 lượt -> data/pilot.jsonl, in tỉ lệ PASS
     python run_model.py                         # 30 đề × 4 lượt -> data/raw.jsonl (lượt chính)
-    python run_model.py --tasks 30 --attempts 4 --out data/raw.jsonl --model llama-3.1-8b-instant
+    python run_model.py --tasks 30 --attempts 4 --out data/raw.jsonl --model openai/gpt-oss-20b
 
 Cấu hình trong .env (xem .env.example): GROQ_API_KEY, tùy chọn MODEL, API_BASE.
 Chỉ dùng thư viện chuẩn (urllib), không cần pip install.
@@ -76,7 +76,7 @@ def main() -> None:
     ap.add_argument("--attempts", type=int, default=4)
     ap.add_argument("--seed-start", type=int, default=1)
     ap.add_argument("--out", default=None)
-    ap.add_argument("--model", default=os.environ.get("MODEL", "llama-3.1-8b-instant"))
+    ap.add_argument("--model", default=os.environ.get("MODEL", "openai/gpt-oss-20b"))
     ap.add_argument("--api-base", default=os.environ.get("API_BASE", "https://api.groq.com/openai/v1"))
     ap.add_argument("--temperature", type=float, default=0.7)
     a = ap.parse_args()

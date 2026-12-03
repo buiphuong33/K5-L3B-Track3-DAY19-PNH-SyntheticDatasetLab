@@ -19,7 +19,7 @@ SHIFTS = ["T2-sang", "T2-chieu", "T3-sang", "T3-chieu",
           "T4-sang", "T4-chieu", "T5-sang", "T5-chieu"]
 MAX_SHIFTS = 2
 # Số ca bận mỗi người: chỉnh độ khó ở đây (nhiều ca bận -> khó hơn).
-BUSY_MIN, BUSY_MAX = 2, 4
+BUSY_MIN, BUSY_MAX = 4, 5
 
 
 def generate_task(seed: int) -> dict:
