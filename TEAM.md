@@ -87,11 +87,18 @@ Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi ti�
 
 ### Đóng góp cụ thể
 
-Chưa làm. Nga tự viết sau khi xong.
+- `env.py`: `generate_task(seed)` / `ShiftEnv.reset(seed)` tạo đề đúng schema (5 người, 8 ca, `max_shifts` 2), mỗi người bận 2–4 ca (`BUSY_MIN`, `BUSY_MAX` để chỉnh độ khó). Dùng `random.Random(seed)` nên cùng seed ra cùng đề. Bốc lại đến khi solver tìm được nghiệm, nên đề nào cũng có lời giải. `step(raw_output)` đưa nguyên chuỗi vào `verify(task, raw_output)`, lưu vào `history`. Nếu có `verifier.py` thì dùng verifier của Phương; nếu chưa có thì dùng verifier tạm `_fallback_verify` (4 luật, từ chối khóa trùng).
+- `solver.py`: quay lui, xếp ca có ít người rảnh nhất trước; có hàm `check` để tự kiểm lời giải.
+- `run_model.py`: dùng đúng prompt trong spec, gọi Groq (API kiểu OpenAI, chỉ dùng thư viện chuẩn), ghi và flush từng lượt vào jsonl theo định dạng chung. Gặp 429/5xx thì thử lại 5 lần có backoff (tôn trọng `retry-after`); hết lượt thử thì ghi `raw_output: null` và lưu lỗi ở `error`. `--pilot` chạy 10 đề × 4 lượt với seed 1001–1010, ghi vào `data/pilot.jsonl`, để không trùng đề với lượt chính (seed 1–30).
+- `.env.example` (chỉ có tên biến); `.env` đã nằm trong `.gitignore`.
+
+**Giao cho Huyền:** chép `.env.example` thành `.env` rồi điền key, chạy `python run_model.py` (30 đề × 4 lượt, ghi vào `data/raw.jsonl`), rồi `python filter.py`. Model mặc định: `llama-3.1-8b-instant`, temperature 0.7.
 
 ### Bằng chứng
 
-Chưa có. Nga điền file, mã commit, lệnh chạy và kết quả thật.
+- `python solver.py` → `Giải được 10/10 đề`.
+- `python env.py`: kiểm `reset(1) == reset(1)` qua; lời giải của solver → PASS; đầu ra chỉ ghi `"PASS"` → FAIL `invalid_json`.
+- Chạy thử 10 đề × 4 lượt (`python run_model.py --pilot`): **chưa chạy vì chưa có key Groq**. Cần điền tỉ lệ PASS ở đây; nếu ra ngoài khoảng 30–70% thì chỉnh `BUSY_MIN`/`BUSY_MAX` trong `env.py`.
 
 ## BuiThuPhuong-2A202604080
 
