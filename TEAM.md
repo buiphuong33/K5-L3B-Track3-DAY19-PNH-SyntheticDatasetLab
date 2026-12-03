@@ -9,7 +9,8 @@ Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm �
 - Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): PNH
 - Lớp: `L3B`
 - Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được):
-- Task nhóm chọn: Xếp lịch trực có ràng buộc
+- Task nhóm chọn: Phân công tình nguyện viên trực quầy tư vấn tuyển sinh
+- Đặc tả task thống nhất: [PROJECT_SPEC.md](PROJECT_SPEC.md). Cả environment, verifier, prompt và dataset phải theo cùng đặc tả này.
 
 ## Thành viên
 
@@ -27,14 +28,9 @@ Vai do nhóm tự chia theo hai phần của lab:
 |   2 | Hoàng Thị Thanh Nga | 2A202604079 | Environment |
 |   3 | Dương Thị Huyền     | 2A202604077 | Dataset và README |
 
-### Đề bài: xếp lịch trực
+### Đề bài: phân công trực quầy tư vấn tuyển sinh
 
-Cho 5 người (tên giả) và 8 ca: sáng, chiều từ thứ 2 đến thứ 5. Model trả về JSON `{ca: người}`. PASS khi đủ bốn điều kiện:
-
-1. JSON đọc được, có đúng 8 ca của đề, không thiếu và không thừa.
-2. Mỗi ca có đúng một người, thuộc danh sách của đề.
-3. Không xếp người vào ca họ bận.
-4. Mỗi người trực tối đa `max_shifts` ca (mặc định 2).
+Nhóm mô phỏng lịch cho quầy tư vấn tuyển sinh của khoa trong tuần lễ tư vấn, từ thứ Hai đến thứ Năm. Có 5 tình nguyện viên giả danh, 8 ca (sáng và chiều mỗi ngày); mỗi ca cần đúng 1 người. Model chỉ được trả JSON `{ca: người}`. Luật và ví dụ đầy đủ nằm trong [PROJECT_SPEC.md](PROJECT_SPEC.md); file đó là nguồn thống nhất khi triển khai.
 
 ### Định dạng dùng chung
 
